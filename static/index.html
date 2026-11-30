@@ -1,0 +1,2859 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SENTINEL | Disaster Intelligence</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+:root {
+    --bg:#111915;
+    --panel:#1c2821;
+    --border:#344339;
+    --text:#edf3e9;
+    --muted:#9caea0;
+    --accent:#d4eb9c;
+    --orange:#ffa66d;
+    --green:#93d7a4;
+    --red:#f07878;
+}
+
+* {box-sizing:border-box}
+html {scroll-behavior:smooth}
+
+body {
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:Inter,system-ui,sans-serif;
+    font-size:14px;
+}
+
+button,input,select,textarea {font:inherit}
+
+button {
+    cursor:pointer;
+    border:0;
+    padding:12px 16px;
+    border-radius:12px;
+    background:var(--accent);
+    color:#17231a;
+    font-weight:650;
+    transition:.2s;
+}
+
+button:hover {filter:brightness(1.08)}
+button:disabled {opacity:.5;cursor:not-allowed}
+
+input,select,textarea {
+    color:var(--text);
+    background:#142019;
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:12px;
+    outline:none;
+    width:100%;
+}
+
+input:focus,select:focus,textarea:focus {
+    border-color:var(--accent);
+}
+
+small,.muted {color:var(--muted)}
+h1,h2,h3,p {margin-top:0}
+h2 {font-size:17px}
+h3 {font-size:14px}
+p {line-height:1.6}
+
+header {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:20px;
+    padding:18px 30px;
+    border-bottom:1px solid var(--border);
+}
+
+.brand {
+    display:flex;
+    align-items:center;
+    gap:13px;
+}
+
+.logo {
+    width:44px;
+    height:44px;
+    display:grid;
+    place-items:center;
+    background:var(--accent);
+    color:#152018;
+    border-radius:15px;
+    font-size:25px;
+}
+
+.brand-name {
+    font-size:22px;
+    letter-spacing:4px;
+    font-weight:800;
+}
+
+.brand small {
+    font-size:10px;
+    letter-spacing:1px;
+}
+
+.connection {
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+
+.connection input {width:150px}
+
+.badge {
+    display:inline-flex;
+    align-items:center;
+    padding:6px 10px;
+    border-radius:30px;
+    border:1px solid var(--border);
+    color:var(--muted);
+    font-size:10px;
+    font-weight:650;
+    text-transform:uppercase;
+}
+
+.good {
+    color:var(--green);
+    background:#263d2d;
+    border-color:#41634b;
+}
+
+.warn {
+    color:var(--orange);
+    background:#423225;
+    border-color:#72503b;
+}
+
+.danger {
+    color:var(--red);
+    background:#492a2a;
+    border-color:#724444;
+}
+
+main {
+    max-width:1800px;
+    margin:auto;
+    padding:26px 30px 100px;
+}
+
+.heading {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px;
+}
+
+.eyebrow {
+    color:var(--accent);
+    font-size:10px;
+    letter-spacing:2px;
+    font-weight:700;
+    margin-bottom:8px;
+}
+
+.heading h1 {
+    font-size:30px;
+    margin-bottom:6px;
+    letter-spacing:-1px;
+}
+
+.statistics {
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:14px;
+    margin-bottom:18px;
+}
+
+.card {
+    background:var(--panel);
+    border:1px solid var(--border);
+    padding:20px;
+    border-radius:19px;
+    min-width:0;
+}
+
+.stat strong {
+    display:block;
+    font-size:34px;
+    margin:8px 0;
+    font-weight:600;
+}
+
+.dashboard {
+    display:grid;
+    grid-template-columns:minmax(0,2.4fr) minmax(280px,1fr);
+    gap:16px;
+}
+
+.map-panel {
+    position:relative;
+    height:580px;
+    overflow:hidden;
+    border-radius:24px;
+    background:#c5d2bf;
+    border:1px solid var(--border);
+}
+
+#map {width:100%;height:100%;z-index:0}
+
+.leaflet-tile-pane {
+    filter:saturate(.65) contrast(.95);
+}
+
+.map-toolbar {
+    position:absolute;
+    top:18px;
+    left:18px;
+    right:18px;
+    z-index:500;
+    display:flex;
+    gap:9px;
+    flex-wrap:wrap;
+}
+
+.map-toolbar input {
+    background:#f5f8f0;
+    color:#223326;
+    border:0;
+    width:min(260px,100%);
+    box-shadow:0 3px 12px #0002;
+}
+
+.map-toolbar select {
+    width:auto;
+    background:#f5f8f0;
+    color:#223326;
+    border:0;
+}
+
+.map-toolbar button {
+    background:#203628;
+    color:#e8f0e0;
+}
+
+.map-caption {
+    position:absolute;
+    left:18px;
+    bottom:28px;
+    z-index:500;
+    padding:10px 14px;
+    border-radius:12px;
+    background:#15231bea;
+    max-width:80%;
+    font-size:11px;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+    background:#1c2821;
+    color:#edf3e9;
+}
+
+.leaflet-popup-content {line-height:1.7}
+
+.map-pin {
+    width:38px;
+    height:38px;
+    border-radius:50%;
+    border:3px solid white;
+    display:grid;
+    place-items:center;
+    color:white;
+    font-size:18px;
+    box-shadow:0 4px 15px #0005;
+}
+
+.sidebar {
+    display:grid;
+    align-content:start;
+    gap:14px;
+    min-width:0;
+}
+
+.incident-list {
+    max-height:350px;
+    overflow-y:auto;
+}
+
+.incident {
+    background:#142019;
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:14px;
+    margin-bottom:10px;
+}
+
+.incident:hover {border-color:var(--accent)}
+
+.incident-top {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    margin-bottom:10px;
+}
+
+.incident h3 {
+    margin-bottom:5px;
+    overflow-wrap:anywhere;
+}
+
+.incident p {
+    color:var(--muted);
+    margin-bottom:10px;
+    font-size:12px;
+}
+
+.incident-actions {
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-top:12px;
+}
+
+.incident-actions button {
+    padding:8px 11px;
+    font-size:11px;
+}
+
+.secondary {
+    background:#2c3c30;
+    color:var(--text);
+    border:1px solid var(--border);
+}
+
+.lower {
+    display:grid;
+    grid-template-columns:1fr 1.2fr 1fr;
+    gap:16px;
+    margin-top:18px;
+}
+
+textarea {
+    min-height:140px;
+    resize:vertical;
+    line-height:1.6;
+}
+
+.wide {width:100%;margin-top:12px}
+.file {font-size:11px;margin:10px 0}
+
+.facts {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin:15px 0;
+}
+
+.fact {
+    background:#142019;
+    padding:12px;
+    border-radius:10px;
+    border:1px solid var(--border);
+}
+
+.fact small {
+    display:block;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    margin-bottom:6px;
+}
+
+.fact strong {overflow-wrap:anywhere}
+
+pre {
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    font-size:11px;
+    max-height:250px;
+    overflow-y:auto;
+}
+
+summary {
+    color:var(--muted);
+    cursor:pointer;
+    font-size:12px;
+}
+
+.step {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 0;
+    border-bottom:1px solid var(--border);
+}
+
+.dot {
+    width:9px;
+    height:9px;
+    border-radius:50%;
+    background:#536558;
+    flex-shrink:0;
+}
+
+.done .dot {background:var(--green)}
+
+.processing .dot {
+    background:var(--orange);
+    animation:pulse 1s infinite;
+}
+
+@keyframes pulse {
+    50% {opacity:.3}
+}
+
+.model {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+    padding:14px 0;
+    border-bottom:1px solid var(--border);
+}
+
+.model strong {
+    display:block;
+    font-size:13px;
+    margin-bottom:3px;
+}
+
+.progress {
+    height:8px;
+    background:#101913;
+    border-radius:20px;
+    overflow:hidden;
+    margin:14px 0;
+}
+
+.progress div {
+    height:100%;
+    background:var(--accent);
+    width:0;
+    transition:width .4s;
+}
+
+.audit {margin-top:18px}
+#logs {max-height:320px;overflow:auto}
+
+.log {
+    padding:12px 0;
+    border-bottom:1px solid var(--border);
+    overflow-wrap:anywhere;
+    font-size:12px;
+}
+
+.log strong {color:var(--accent)}
+
+.log time {
+    float:right;
+    color:var(--muted);
+    font-size:10px;
+}
+
+.log p {color:var(--muted);margin:5px 0 0}
+
+nav {
+    position:fixed;
+    bottom:16px;
+    left:50%;
+    transform:translateX(-50%);
+    display:flex;
+    gap:5px;
+    background:#203027f5;
+    border:1px solid #405245;
+    border-radius:22px;
+    padding:8px;
+    z-index:1000;
+    box-shadow:0 8px 30px #0005;
+}
+
+nav a {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-decoration:none;
+    gap:4px;
+    padding:10px 19px;
+    color:var(--muted);
+    border-radius:14px;
+    font-size:11px;
+}
+
+nav a:hover {
+    color:#18251b;
+    background:var(--accent);
+}
+
+nav a span {font-size:19px}
+
+.notice {
+    color:var(--muted);
+    font-size:11px;
+    line-height:1.6;
+}
+
+.empty {padding:20px 5px;color:var(--muted)}
+
+footer {
+    padding:20px;
+    color:var(--muted);
+    text-align:center;
+    font-size:11px;
+}
+
+/* LOCATION VERIFICATION */
+
+.location-card {
+    padding:12px;
+    margin-top:10px;
+    border:1px solid var(--border);
+    border-radius:12px;
+    background:#142019;
+}
+
+.location-card strong {
+    display:block;
+    line-height:1.5;
+    margin-bottom:8px;
+    overflow-wrap:anywhere;
+}
+
+.location-card button {
+    width:100%;
+    margin-top:10px;
+    padding:9px;
+    font-size:11px;
+}
+
+.location-results {
+    max-height:300px;
+    overflow:auto;
+}
+
+.location-warning {
+    padding:10px;
+    background:#423225;
+    border:1px solid #72503b;
+    color:var(--orange);
+    border-radius:10px;
+    font-size:11px;
+    line-height:1.6;
+    margin:10px 0;
+}
+
+.location-success {
+    padding:10px;
+    background:#263d2d;
+    border:1px solid #41634b;
+    color:var(--green);
+    border-radius:10px;
+    font-size:12px;
+    margin-top:10px;
+}
+
+@media(max-width:1100px) {
+    .lower {grid-template-columns:1fr 1fr}
+    .lower>.card:last-child {grid-column:1/-1}
+}
+
+@media(max-width:760px) {
+    header {
+        padding:14px;
+        flex-direction:column;
+        align-items:flex-start;
+    }
+
+    .connection {flex-wrap:wrap}
+    main {padding:18px 12px 100px}
+
+    .heading {
+        align-items:flex-start;
+        flex-direction:column;
+        gap:10px;
+    }
+
+    .heading h1 {font-size:25px}
+    .statistics {grid-template-columns:1fr 1fr}
+    .dashboard,.lower {grid-template-columns:1fr}
+    .lower>.card:last-child {grid-column:auto}
+    .map-panel {height:480px}
+    .stat strong {font-size:26px}
+    nav {width:max-content;max-width:96%}
+    nav a {padding:9px 12px}
+}
+/* FINAL DASHBOARD LAYOUT */
+
+@media (min-width: 761px) {
+    .dashboard {
+        align-items: stretch;
+    }
+
+    .map-panel {
+        height: auto;
+        min-height: 580px;
+    }
+
+    #map {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+    }
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #526657 #142019;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="brand">
+        <div class="logo">◎</div>
+        <div>
+            <div class="brand-name">SENTINEL</div>
+            <small>DISASTER INTELLIGENCE SYSTEM</small>
+        </div>
+    </div>
+
+    <div class="connection">
+        <span class="badge" id="mode">OFFLINE</span>
+
+        <input id="token"
+               type="password"
+               value="demo-operator"
+               placeholder="Operator token"
+               aria-label="Operator token">
+
+        <button id="connect">Connect</button>
+
+        <span class="badge" id="connection">
+            Not connected
+        </span>
+    </div>
+</header>
+
+<main>
+
+<section class="heading">
+    <div>
+        <div class="eyebrow">
+            INTELLIGENCE / OPERATIONS
+        </div>
+
+        <h1>Disaster response overview</h1>
+
+        <small>
+            Monitor, analyze and coordinate incident reports.
+        </small>
+    </div>
+
+    <span class="badge warn">
+        Academic prototype · No real dispatch
+    </span>
+</section>
+
+<!-- STATISTICS -->
+
+<section class="statistics">
+
+    <div class="card stat">
+        <small>RECORDED INCIDENTS</small>
+        <strong id="total">—</strong>
+        <small>Incident registry</small>
+    </div>
+
+    <div class="card stat">
+        <small>AWAITING REVIEW</small>
+        <strong id="pending" style="color:var(--orange)">—</strong>
+        <small>Human authorization</small>
+    </div>
+
+    <div class="card stat">
+        <small>APPROVED RECORDS</small>
+        <strong id="approved" style="color:var(--green)">—</strong>
+        <small>Internal coordination</small>
+    </div>
+
+    <div class="card stat">
+        <small>ESTIMATED AI SPEND</small>
+        <strong id="cost">—</strong>
+        <small id="budget">Budget unavailable</small>
+    </div>
+
+</section>
+
+<!-- MAP -->
+
+<section class="dashboard" id="explore">
+
+    <div class="map-panel">
+
+        <div id="map"></div>
+
+        <div class="map-toolbar">
+
+            <input id="search"
+                   placeholder="Search recorded incidents"
+                   aria-label="Search incidents">
+
+            <select id="hazardFilter">
+                <option value="all">All hazards</option>
+                <option value="fire">Fire</option>
+                <option value="flood">Flood</option>
+                <option value="storm">Storm</option>
+                <option value="earthquake">Earthquake</option>
+                <option value="other">Other</option>
+            </select>
+
+            <select id="severityFilter">
+                <option value="all">All severity</option>
+                <option value="critical">Critical</option>
+                <option value="high">High</option>
+                <option value="moderate">Moderate</option>
+                <option value="low">Low</option>
+            </select>
+
+            <button id="resetMap">Reset map</button>
+
+        </div>
+
+        <div class="map-caption" id="mapNote">
+            Geographic overview · Location verification required
+        </div>
+
+    </div>
+
+    <!-- INCIDENT SIDEBAR -->
+
+    <aside class="sidebar" id="incidents">
+
+        <section class="card">
+
+            <div class="eyebrow">
+                INCIDENT INTELLIGENCE
+            </div>
+
+            <h2>Reported incidents</h2>
+
+            <div id="incidentList" class="incident-list">
+                Connect to view incidents.
+            </div>
+
+        </section>
+
+        <!-- DYNAMIC LOCATION PANEL -->
+
+        <section class="card" id="locationSection">
+
+            <div class="eyebrow">
+                GEOGRAPHIC INTELLIGENCE
+            </div>
+
+            <h2>Location verification</h2>
+
+            <div id="locationPanel" class="notice">
+                Select an incident to search or verify its location.
+            </div>
+
+        </section>
+
+        <section class="card">
+
+            <h3>Response policy</h3>
+
+            <p class="notice">
+                Critical incidents or incidents involving
+                more than 100 affected people require
+                escalation. Approval records internal
+                decisions only.
+            </p>
+
+        </section>
+
+    </aside>
+
+</section>
+
+<!-- AI ANALYSIS -->
+
+<section class="lower" id="analysis">
+
+    <div class="card">
+
+        <div class="eyebrow">01 / INCIDENT REPORT</div>
+
+        <h2>Report an incident</h2>
+
+        <textarea id="report"
+            placeholder="Describe the location, hazard, affected people and severity.">Location: Chennai Marina Road; hazard: flood; affected: 25; severity: high</textarea>
+
+        <input type="file"
+               id="file"
+               class="file"
+               accept=".txt,.md,.csv">
+
+        <select id="scenario">
+            <option value="normal">Standard analysis</option>
+            <option value="invalid">Test: malformed JSON</option>
+            <option value="disagreement">Test: model disagreement</option>
+            <option value="failure">Test: provider failure</option>
+            <option value="budget">Test: budget constraint</option>
+        </select>
+
+        <button id="run" class="wide">
+            Analyze incident ↗
+        </button>
+
+        <p class="notice">
+            AI extracts reported facts. It does not independently
+            confirm that a disaster occurred.
+            Evaluation simulations require demo mode.
+        </p>
+
+    </div>
+
+    <div class="card">
+
+        <div class="eyebrow">02 / VERIFIED OUTPUT</div>
+
+        <h2>Incident intelligence</h2>
+
+        <span id="resultStatus" class="badge">READY</span>
+
+        <p id="resultMessage"
+           class="muted"
+           style="margin-top:14px"
+           role="status">
+            Ready for incident analysis.
+        </p>
+
+        <div id="facts" class="facts"></div>
+
+        <details>
+
+            <summary>View structured JSON response</summary>
+
+            <pre id="output">No response yet.</pre>
+
+        </details>
+
+    </div>
+
+    <div class="card">
+
+        <div class="eyebrow">03 / AI ORCHESTRATION</div>
+
+        <h2>Processing workflow</h2>
+
+        <div id="steps"></div>
+
+        <p id="workflowNote" class="notice">
+            Workflow status appears after analysis.
+        </p>
+
+    </div>
+
+</section>
+
+<!-- AI MODEL MONITORING -->
+
+<section class="lower" id="analytics">
+
+    <div class="card">
+
+        <div class="eyebrow">MODEL GATEWAY</div>
+
+        <h2>AI model monitoring</h2>
+
+        <div id="models"></div>
+
+        <p id="modelNote" class="notice"></p>
+
+    </div>
+
+    <div class="card">
+
+        <div class="eyebrow">RESOURCE MANAGEMENT</div>
+
+        <h2>AI budget utilization</h2>
+
+        <strong id="budgetPercent"
+                style="font-size:32px">0%</strong>
+
+        <div class="progress">
+            <div id="budgetBar"></div>
+        </div>
+
+        <p id="budgetInfo" class="notice">
+            Connect to retrieve budget data.
+        </p>
+
+    </div>
+
+    <div class="card">
+
+        <div class="eyebrow">SECURITY</div>
+
+        <h2>Decision safeguards</h2>
+
+        <div class="step">
+            <span class="dot"></span>
+            Backend-controlled API credentials
+        </div>
+
+        <div class="step">
+            <span class="dot"></span>
+            Structured output validation
+        </div>
+
+        <div class="step">
+            <span class="dot"></span>
+            Cross-provider verification
+        </div>
+
+        <div class="step">
+            <span class="dot"></span>
+            Duplicate incident prevention
+        </div>
+
+        <div class="step">
+            <span class="dot"></span>
+            Human approval requirements
+        </div>
+
+        <div class="step">
+            <span class="dot"></span>
+            Human location confirmation
+        </div>
+
+    </div>
+
+</section>
+
+<!-- AUDIT LOGS -->
+
+<section class="card audit" id="audit">
+
+    <div class="eyebrow">SYSTEM OBSERVABILITY</div>
+
+    <h2>Decision audit trail</h2>
+
+    <div id="logs">No audit records loaded.</div>
+
+</section>
+
+<footer>
+    SENTINEL — Academic disaster response prototype.
+    Not connected to emergency dispatch services.
+</footer>
+
+</main>
+
+<nav>
+    <a href="#explore"><span>◎</span>Explore</a>
+    <a href="#incidents"><span>▤</span>Incidents</a>
+    <a href="#analysis"><span>✦</span>Analyze</a>
+    <a href="#analytics"><span>▥</span>Analytics</a>
+    <a href="#audit"><span>≡</span>Audit</a>
+</nav>
+
+<script>
+
+// ==========================================
+// APPLICATION STATE
+// ==========================================
+
+const $ = id => document.getElementById(id);
+
+let records = [];
+let busy = false;
+let connected = false;
+let currentMode = '';
+
+let selectedRecord = null;
+let locationRequest = 0;
+
+const confirmedLocations = new Map();
+const markers = new Map();
+
+let map = null;
+let markerLayer = null;
+
+
+// ==========================================
+// MAP INITIALIZATION
+// ==========================================
+
+if (typeof L !== 'undefined') {
+
+    map = L.map('map', {
+        zoomControl: false
+    }).setView([22.5, 79.5], 5);
+
+    L.tileLayer(
+        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {
+            maxZoom: 19,
+            attribution:
+                '&copy; OpenStreetMap contributors'
+        }
+    ).addTo(map);
+
+    L.control.zoom({
+        position: 'bottomright'
+    }).addTo(map);
+
+    markerLayer = L.layerGroup().addTo(map);
+
+    window.addEventListener('resize', () => {
+        map.invalidateSize();
+    });
+
+} else {
+
+    $('map').textContent =
+        'Map library unavailable. Check your internet connection.';
+
+}
+
+
+// ==========================================
+// EXISTING CITY REFERENCE POINTS
+// ==========================================
+
+const cityLocations = {
+    chennai: [13.0827, 80.2707],
+    mumbai: [19.0760, 72.8777],
+    delhi: [28.6139, 77.2090],
+    bengaluru: [12.9716, 77.5946],
+    bangalore: [12.9716, 77.5946],
+    hyderabad: [17.3850, 78.4867],
+    kolkata: [22.5726, 88.3639],
+    pune: [18.5204, 73.8567],
+    kochi: [9.9312, 76.2673],
+    madurai: [9.9252, 78.1198],
+    coimbatore: [11.0168, 76.9558],
+    ludhiana: [30.9010, 75.8573],
+    phagwara: [31.2240, 75.7708],
+    jaipur: [26.9124, 75.7873],
+    ahmedabad: [23.0225, 72.5714],
+    lucknow: [26.8467, 80.9462],
+    patna: [25.5941, 85.1376],
+    bhubaneswar: [20.2961, 85.8245],
+    guwahati: [26.1445, 91.7362],
+    shimla: [31.1048, 77.1734],
+    dehradun: [30.3165, 78.0322],
+    srinagar: [34.0837, 74.7973],
+    surat: [21.1702, 72.8311],
+    nagpur: [21.1458, 79.0882]
+};
+
+
+function getCityCoordinates(location) {
+
+    const text = String(location || '').toLowerCase();
+
+    const matches = Object.entries(cityLocations)
+        .filter(([city]) => {
+
+            return new RegExp(
+                '\\b' + city + '\\b',
+                'i'
+            ).test(text);
+
+        });
+
+    const unique = new Map(
+        matches.map(([city, coords]) => [
+            coords.join(','),
+            coords
+        ])
+    );
+
+    return unique.size === 1
+        ? [...unique.values()][0]
+        : null;
+}
+
+
+function getCoordinates(record) {
+
+    const saved = record.data.geo_location;
+
+    if (saved && saved.operator_confirmed) {
+
+        confirmedLocations.set(record.id, {
+            ...saved,
+            reportedLocation: record.data.location
+        });
+
+        return [
+            saved.latitude,
+            saved.longitude
+        ];
+    }
+
+    return getCityCoordinates(record.data.location);
+}
+
+
+
+// ==========================================
+// SAFE DOM ELEMENTS
+// ==========================================
+
+function el(tag, text = '', cls = '') {
+
+    const node = document.createElement(tag);
+
+    node.textContent = text ?? '';
+
+    if (cls) node.className = cls;
+
+    return node;
+}
+
+
+// ==========================================
+// BACKEND API
+// ==========================================
+
+async function api(path, body) {
+
+    const response = await fetch(path, {
+
+        method: body ? 'POST' : 'GET',
+
+        headers: {
+
+            'Content-Type': 'application/json',
+
+            'X-Operator-Token': $('token').value
+
+        },
+
+        ...(body
+            ? {body: JSON.stringify(body)}
+            : {})
+
+    });
+
+    let data;
+
+    try {
+
+        data = await response.json();
+
+    } catch {
+
+        throw new Error(
+            `Backend returned HTTP ${response.status}`
+        );
+
+    }
+
+    if (response.status === 401) {
+
+        throw new Error('Invalid operator token');
+
+    }
+
+    if (!response.ok && !data.status) {
+
+        throw new Error(
+            data.error || `HTTP ${response.status}`
+        );
+
+    }
+
+    return data;
+}
+
+
+// ==========================================
+// INCIDENT COLORS
+// ==========================================
+
+function hazardColor(hazard) {
+
+    return {
+        fire: '#d96639',
+        flood: '#3688c2',
+        storm: '#9872cb',
+        earthquake: '#b89237',
+        other: '#687f6e'
+    }[hazard] || '#687f6e';
+
+}
+
+
+function hazardIcon(hazard) {
+
+    return {
+        fire: '♨',
+        flood: '≈',
+        storm: 'ϟ',
+        earthquake: '⌁',
+        other: '!'
+    }[hazard] || '!';
+
+}
+
+
+function severityClass(severity) {
+
+    if (severity === 'critical') return 'danger';
+
+    if (
+        severity === 'high' ||
+        severity === 'moderate'
+    ) return 'warn';
+
+    return 'good';
+}
+
+
+// ==========================================
+// INCIDENT FILTERING
+// ==========================================
+
+function filteredRecords() {
+
+    const search = $('search').value
+        .trim().toLowerCase();
+
+    const hazard = $('hazardFilter').value;
+
+    const severity = $('severityFilter').value;
+
+    return records.filter(record => {
+
+        const d = record.data;
+
+        const matchesSearch =
+            String(d.location || '')
+                .toLowerCase()
+                .includes(search);
+
+        const matchesHazard =
+            hazard === 'all' || d.hazard === hazard;
+
+        const matchesSeverity =
+            severity === 'all' || d.severity === severity;
+
+        return matchesSearch &&
+               matchesHazard &&
+               matchesSeverity;
+
+    });
+
+}
+
+
+// ==========================================
+// MAP MARKER RENDERING
+// ==========================================
+
+function renderMarkers(items) {
+
+    if (!map || !markerLayer) return;
+
+    markerLayer.clearLayers();
+
+    markers.clear();
+
+    let unmapped = 0;
+    let verified = 0;
+    let approximate = 0;
+
+    for (const record of items) {
+
+        const d = record.data;
+
+        const coords = getCoordinates(record);
+
+        if (!coords) {
+
+            unmapped++;
+            continue;
+
+        }
+
+        const confirmed =
+            confirmedLocations.get(record.id);
+
+        const hasConfirmedLocation =
+            confirmed &&
+            confirmed.reportedLocation === d.location;
+
+        if (hasConfirmedLocation) {
+
+            verified++;
+
+        } else {
+
+            approximate++;
+
+        }
+
+        const color = hazardColor(d.hazard);
+
+        const symbol = hazardIcon(d.hazard);
+
+        const icon = L.divIcon({
+
+            className: '',
+
+            html:
+                `<div class="map-pin"
+                style="background:${color}">
+                ${symbol}</div>`,
+
+            iconSize: [38, 38],
+
+            iconAnchor: [19, 19]
+
+        });
+
+        const marker = L.marker(coords, {
+
+            icon: icon,
+
+            title: String(d.location || '')
+
+        }).addTo(markerLayer);
+
+        const popup = el('div');
+
+        popup.append(
+
+            el('strong', d.location),
+
+            el('div', `Hazard: ${d.hazard}`),
+
+            el('div', `Severity: ${d.severity}`),
+
+            el('div', `Affected: ${d.affected}`),
+
+            el('div', `Status: ${record.status}`)
+
+        );
+
+        if (hasConfirmedLocation) {
+
+            popup.append(
+
+                el('div',
+                    `Selected address: ${confirmed.address}`
+                ),
+
+                el('small',
+                    'Operator-selected geographic match. Not independently verified incident coordinates.'
+                )
+
+            );
+
+        } else {
+
+            popup.append(
+
+                el('small',
+                    'Approximate city reference point, not exact incident coordinates.'
+                )
+
+            );
+
+        }
+
+        marker.bindPopup(popup);
+
+        marker.on('click', () => {
+
+            showRecord(record);
+
+            renderLocationPanel(record, false);
+
+        });
+
+        markers.set(record.id, marker);
+
+    }
+
+    $('mapNote').textContent =
+
+        `${verified} operator-selected · ` +
+
+        `${approximate} approximate · ` +
+
+        `${unmapped} unplaced`;
+
+}
+
+
+// ==========================================
+// INCIDENT SELECTION
+// ==========================================
+
+function showRecord(record) {
+
+    showResult({
+
+        id: record.id,
+
+        status: record.status,
+
+        message: 'Existing incident record loaded.',
+
+        data: record.data
+
+    });
+
+}
+
+
+function focusMarker(record) {
+
+    const marker = markers.get(record.id);
+
+    if (marker && map) {
+
+        const zoom = confirmedLocations.has(record.id)
+            ? 15
+            : 12;
+
+        map.flyTo(marker.getLatLng(), zoom);
+
+        marker.openPopup();
+
+    }
+
+}
+
+
+function focusRecord(record) {
+
+    showRecord(record);
+
+    const marker = markers.get(record.id);
+
+    if (marker) {
+
+        focusMarker(record);
+
+    }
+
+    renderLocationPanel(
+        record,
+        !confirmedLocations.has(record.id)
+        && !marker
+    );
+
+}
+
+
+// ==========================================
+// DYNAMIC GEOCODING PANEL
+// ==========================================
+
+function renderLocationPanel(record, autoSearch = false) {
+
+    locationRequest++;
+
+    selectedRecord = record;
+
+    const panel = $('locationPanel');
+
+    panel.replaceChildren();
+
+    panel.append(
+
+        el('strong', `Incident #${record.id}`),
+
+        el('p', record.data.location)
+
+    );
+
+    const input = el('input');
+
+    input.id = 'locationQuery';
+
+    input.type = 'text';
+
+    input.value = record.data.location || '';
+
+    input.placeholder = 'Enter village, road or district';
+
+    input.maxLength = 200;
+
+    const searchButton = el(
+
+        'button',
+
+        'Search geographic location',
+
+        'wide'
+
+    );
+
+    const results = el(
+
+        'div',
+
+        '',
+
+        'location-results'
+
+    );
+
+    results.id = 'locationResults';
+
+    panel.append(
+
+        input,
+
+        searchButton,
+
+        results
+
+    );
+
+    const existing = confirmedLocations.get(record.id);
+
+    if (
+        existing &&
+        existing.reportedLocation === record.data.location
+    ) {
+
+        results.append(
+
+            el(
+                'div',
+                'Selected location: ' + existing.address,
+                'location-success'
+            )
+
+        );
+
+    } else {
+
+        results.append(
+
+            el(
+                'p',
+                'Search for a geographic match and confirm the correct address before placing a marker.',
+                'notice'
+            )
+
+        );
+
+    }
+
+    searchButton.onclick = () => {
+
+        searchLocation(record, input.value);
+
+    };
+
+    input.addEventListener('keydown', event => {
+
+        if (event.key === 'Enter') {
+
+            searchLocation(record, input.value);
+
+        }
+
+    });
+
+    const latitudeInput = el('input');
+latitudeInput.type = 'number';
+latitudeInput.step = 'any';
+latitudeInput.placeholder = 'Latitude';
+latitudeInput.style.marginTop = '10px';
+
+const longitudeInput = el('input');
+longitudeInput.type = 'number';
+longitudeInput.step = 'any';
+longitudeInput.placeholder = 'Longitude';
+longitudeInput.style.marginTop = '8px';
+
+const saveButton = el(
+    'button',
+    'Save coordinates',
+    'wide'
+);
+
+const manualButton = el(
+    'button',
+    'Select location on map',
+    'wide secondary'
+);
+
+panel.append(
+    el('h3', 'Manual location selection'),
+    latitudeInput,
+    longitudeInput,
+    saveButton,
+    manualButton
+);
+
+saveButton.onclick = () => {
+
+    const lat = Number(latitudeInput.value);
+    const lon = Number(longitudeInput.value);
+
+    if (
+        !latitudeInput.value ||
+        !longitudeInput.value ||
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lon) ||
+        Math.abs(lat) > 90 ||
+        Math.abs(lon) > 180
+    ) {
+        alert('Enter valid coordinates.');
+        return;
+    }
+
+    confirmLocation(record, {
+        latitude: lat,
+        longitude: lon,
+        address: record.data.location,
+        method: 'coordinates'
+    });
+};
+
+manualButton.onclick = () => {
+
+    if (!map) {
+        alert('Map is unavailable.');
+        return;
+    }
+
+    const requestId = ++locationRequest;
+
+    $('mapNote').textContent =
+        'Zoom into the correct area and click the incident location.';
+
+    map.getContainer().style.cursor = 'crosshair';
+
+    $('explore').scrollIntoView({
+        behavior: 'smooth'
+    });
+
+    function cleanup() {
+        map.off('click', onMapClick);
+        map.getContainer().style.cursor = '';
+        document.removeEventListener('keydown', cancelPin);
+    }
+
+    function cancelPin(event) {
+        if (event.key === 'Escape') {
+            cleanup();
+            $('mapNote').textContent = 'Selection cancelled.';
+        }
+    }
+
+    function onMapClick(event) {
+
+        cleanup();
+
+        if (
+            requestId !== locationRequest ||
+            selectedRecord?.id !== record.id
+        ) return;
+
+        latitudeInput.value =
+            event.latlng.lat.toFixed(6);
+
+        longitudeInput.value =
+            event.latlng.lng.toFixed(6);
+
+        confirmLocation(record, {
+            latitude: event.latlng.lat,
+            longitude: event.latlng.lng,
+            address: record.data.location,
+            method: 'manual'
+        });
+    }
+
+    map.once('click', onMapClick);
+    document.addEventListener('keydown', cancelPin);
+};
+
+    
+
+    if (autoSearch) {
+
+        searchLocation(record, input.value);
+
+    }
+
+}
+
+
+// ==========================================
+// SEARCH GEOAPIFY THROUGH BACKEND
+// ==========================================
+
+async function searchLocation(record, query) {
+
+    query = String(query || '').trim();
+
+    if (!query) {
+
+        return;
+
+    }
+
+
+    if (!selectedRecord ||
+        selectedRecord.id !== record.id) {
+
+        return;
+
+    }
+
+    const requestId = ++locationRequest;
+
+    const results = $('locationResults');
+
+    if (!results) return;
+
+    results.replaceChildren(
+
+        el(
+            'p',
+            'Searching geographic database...',
+            'notice'
+        )
+
+    );
+
+    $('mapNote').textContent =
+        'Searching geographic location...';
+
+    try {
+
+        const response = await api(
+
+            '/api/geocode?location=' +
+            encodeURIComponent(query)
+
+        );
+
+        if (
+            requestId !== locationRequest ||
+            selectedRecord?.id !== record.id
+        ) return;
+
+        const matches = (response.results || [])
+            .filter(match => {
+
+                return (
+                    Number.isFinite(match.latitude) &&
+                    Number.isFinite(match.longitude) &&
+                    Math.abs(match.latitude) <= 90 &&
+                    Math.abs(match.longitude) <= 180
+                );
+
+            });
+
+        results.replaceChildren();
+
+        if (!matches.length) {
+
+            results.append(
+
+                el(
+                    'div',
+                    'No geographic matches found. Try adding the district, state or postal code.',
+                    'location-warning'
+                )
+
+            );
+
+            $('mapNote').textContent =
+                'No matching geographic location found.';
+
+            return;
+
+        }
+
+        results.append(
+
+            el(
+                'p',
+                `${matches.length} geographic matches found.`,
+                'notice'
+            )
+
+        );
+
+        for (const match of matches) {
+
+            const card = el(
+
+                'div',
+
+                '',
+
+                'location-card'
+
+            );
+
+            const confidence = Number(
+                match.confidence || 0
+            );
+
+            const confidenceText =
+                Math.round(confidence * 100) + '%';
+
+            card.append(
+
+                el('strong', match.address),
+
+                el(
+                    'small',
+                    `Type: ${match.type || 'Unknown'}`
+                ),
+
+                el(
+                    'p',
+                    `Confidence: ${confidenceText}`,
+                    'notice'
+                ),
+
+                el(
+                    'small',
+                    `Lat: ${match.latitude.toFixed(5)}, ` +
+                    `Lon: ${match.longitude.toFixed(5)}`
+                )
+
+            );
+
+            if (confidence < 0.7) {
+
+                card.append(
+
+                    el(
+                        'div',
+                        'Low-confidence match. Verify the address carefully. Do not select a different road or village.',
+                        'location-warning'
+                    )
+
+                );
+
+            }
+
+            const useButton = el(
+
+                'button',
+
+                'Use this match',
+
+                'secondary'
+
+            );
+
+            useButton.onclick = () => {
+
+                if (
+                    requestId !== locationRequest ||
+                    selectedRecord?.id !== record.id
+                ) return;
+
+                confirmLocation(record, match);
+
+            };
+
+            card.append(useButton);
+
+            results.append(card);
+
+        }
+
+        $('mapNote').textContent =
+            'Select and confirm the correct geographic match.';
+
+    } catch (error) {
+
+        if (
+            requestId !== locationRequest ||
+            selectedRecord?.id !== record.id
+        ) return;
+
+        results.replaceChildren(
+
+            el(
+                'div',
+                error.message,
+                'location-warning'
+            )
+
+        );
+
+        $('mapNote').textContent =
+            'Geographic location service unavailable.';
+
+    }
+
+}
+
+
+// ==========================================
+// OPERATOR LOCATION CONFIRMATION
+// ==========================================
+
+async function confirmLocation(record, match) {
+
+    if (!window.confirm(
+        `Reported location: ${record.data.location}\n\n` +
+        `Selected address: ${match.address}\n\n` +
+        `Latitude: ${match.latitude}\n` +
+        `Longitude: ${match.longitude}\n\n` +
+        'Confirm and permanently save this location?'
+    )) return;
+
+    try {
+
+        const result = await api(
+            `/api/incidents/${record.id}/location`,
+            {
+                latitude: match.latitude,
+                longitude: match.longitude,
+                address: match.address,
+                method: match.method || 'geocoding',
+                confirm: true
+            }
+        );
+
+        if (result.status !== 'location_saved') {
+            throw new Error('Location could not be saved.');
+        }
+
+        record.data = result.data;
+
+        confirmedLocations.set(record.id, {
+            ...result.data.geo_location,
+            reportedLocation: record.data.location
+        });
+
+        $('search').value = '';
+        $('hazardFilter').value = 'all';
+        $('severityFilter').value = 'all';
+
+        const ok = await refresh();
+
+        if (!ok) {
+            throw new Error('Location saved, but dashboard refresh failed.');
+        }
+
+        const updated = records.find(
+            x => x.id === record.id
+        );
+
+        if (updated) {
+            renderLocationPanel(updated, false);
+            focusMarker(updated);
+        }
+
+        $('mapNote').textContent =
+            'Location permanently saved in database.';
+
+        $('explore').scrollIntoView({
+            behavior: 'smooth'
+        });
+
+    } catch (error) {
+
+        alert(error.message);
+
+    }
+}
+
+
+
+
+// ==========================================
+// INCIDENT CARDS
+// ==========================================
+
+function renderIncidents() {
+
+    const items = filteredRecords();
+
+    $('incidentList').replaceChildren();
+
+    for (const record of items) {
+
+        const d = record.data;
+
+        const card = el('div', '', 'incident');
+
+        const top = el('div', '', 'incident-top');
+
+        top.append(
+
+            el('small', `INCIDENT #${record.id}`),
+
+            el(
+                'span',
+                d.severity,
+                'badge ' + severityClass(d.severity)
+            )
+
+        );
+
+        card.append(
+
+            top,
+
+            el('h3', d.location),
+
+            el(
+                'p',
+                `${d.hazard} · ${d.affected} affected people`
+            ),
+
+            el(
+                'span',
+                record.status,
+                'badge ' + (
+                    record.status === 'approved'
+                        ? 'good'
+                        : 'warn'
+                )
+            )
+
+        );
+
+        const locationState =
+            confirmedLocations.has(record.id)
+                ? 'Location selected'
+                : getCityCoordinates(d.location)
+                ? 'Approximate city location'
+                : 'Location needs verification';
+
+        const locationLabel = el(
+
+            'p',
+
+            locationState,
+
+            'notice'
+
+        );
+
+        locationLabel.style.marginTop = '8px';
+
+        card.append(locationLabel);
+
+        const actions = el(
+
+            'div',
+
+            '',
+
+            'incident-actions'
+
+        );
+
+        const view = el(
+
+            'button',
+
+            'View incident',
+
+            'secondary'
+
+        );
+
+        view.onclick = () => focusRecord(record);
+
+        actions.append(view);
+
+        const locate = el(
+
+            'button',
+
+            'Locate',
+
+            'secondary'
+
+        );
+
+        locate.onclick = () => {
+
+            showRecord(record);
+
+            renderLocationPanel(record, true);
+
+            $('locationSection').scrollIntoView({
+
+                behavior: 'smooth',
+
+                block: 'nearest'
+
+            });
+
+        };
+
+        actions.append(locate);
+
+        if (record.status === 'pending') {
+
+            const approve = el('button', 'Approve');
+
+            approve.onclick = async () => {
+
+                if (!window.confirm(
+
+                    'Approve this internal incident record? No real dispatch.'
+
+                )) return;
+
+                approve.disabled = true;
+
+                try {
+
+                    const result = await api(
+
+                        `/api/incidents/${record.id}/approve`,
+
+                        {confirm: true}
+
+                    );
+
+                    showResult(result);
+
+                    await refresh();
+
+                } catch (error) {
+
+                    showError(error);
+
+                } finally {
+
+                    approve.disabled = false;
+
+                }
+
+            };
+
+            actions.append(approve);
+
+        }
+
+        card.append(actions);
+
+        $('incidentList').append(card);
+
+    }
+
+    if (!items.length) {
+
+        $('incidentList').append(
+
+            el(
+                'div',
+                'No matching incidents.',
+                'empty'
+            )
+
+        );
+
+    }
+
+    renderMarkers(items);
+
+}
+
+
+// ==========================================
+// STRUCTURED RESULT
+// ==========================================
+
+function showResult(result) {
+
+    $('output').textContent =
+        JSON.stringify(result, null, 2);
+
+    $('resultStatus').textContent =
+        String(result.status || 'response')
+            .replaceAll('_', ' ');
+
+    $('resultStatus').className =
+
+        'badge ' + (
+
+            ['pending', 'approved'].includes(result.status)
+
+                ? 'good'
+
+                : 'warn'
+
+        );
+
+    $('resultMessage').textContent =
+        result.message || result.error || '';
+
+    $('facts').replaceChildren();
+
+    if (!result.data) return;
+
+    const d = result.data;
+
+    const facts = {
+
+        Location: d.location,
+
+        Hazard: d.hazard,
+
+        Affected: d.affected,
+
+        Severity: d.severity,
+
+        Models: (d.models || []).join(' + ')
+
+    };
+
+    for (const [key, value] of Object.entries(facts)) {
+
+        const card = el('div', '', 'fact');
+
+        card.append(
+
+            el('small', key),
+
+            el('strong', value ?? 'Unavailable')
+
+        );
+
+        $('facts').append(card);
+
+    }
+
+}
+
+
+function showError(error) {
+
+    showResult({
+
+        status: 'error',
+
+        message: error.message
+
+    });
+
+}
+
+
+// ==========================================
+// AI WORKFLOW
+// ==========================================
+
+const workflowStages = [
+
+    'Preprocessing',
+
+    'Model selection',
+
+    'Structured extraction',
+
+    'Independent verification',
+
+    'Business rule validation',
+
+    'Database and audit logging'
+
+];
+
+
+function renderWorkflow(completed = 0, working = false) {
+
+    $('steps').replaceChildren();
+
+    workflowStages.forEach((name, index) => {
+
+        const row = el(
+
+            'div',
+
+            '',
+
+            'step ' + (
+
+                index < completed
+
+                    ? 'done'
+
+                    : working && index === 0
+
+                    ? 'processing'
+
+                    : ''
+
+            )
+
+        );
+
+        row.append(
+
+            el('span', '', 'dot'),
+
+            el('span', name)
+
+        );
+
+        $('steps').append(row);
+
+    });
+
+    $('workflowNote').textContent = working
+
+        ? 'Analysis in progress. Stage updates are not streamed.'
+
+        : completed === 6
+
+        ? 'Incident analysis and persistence completed.'
+
+        : 'Workflow awaits a successful analysis.';
+
+}
+
+
+// ==========================================
+// MODEL MONITORING
+// ==========================================
+
+function renderModels(logs, mode) {
+
+    const models = [
+
+        [
+
+            'groq',
+
+            'GPT-OSS 120B',
+
+            'Groq · Primary extraction'
+
+        ],
+
+        [
+
+            'gemini',
+
+            'Gemini 3.1 Flash-Lite',
+
+            'Google · Independent verification'
+
+        ],
+
+        [
+
+            'groq_lite',
+
+            'GPT-OSS 20B',
+
+            'Groq · Fallback model'
+
+        ]
+
+    ];
+
+    $('models').replaceChildren();
+
+    for (const [id, name, role] of models) {
+
+        let latest = null;
+
+        for (const log of logs) {
+
+            try {
+
+                const details = JSON.parse(log.detail);
+
+                if (
+
+                    log.stage === 'model_call' &&
+
+                    details.provider === id &&
+
+                    details.mode === mode
+
+                ) {
+
+                    latest = details;
+
+                    break;
+
+                }
+
+            } catch {}
+
+        }
+
+        const row = el('div', '', 'model');
+
+        const info = el('div');
+
+        info.append(
+
+            el('strong', name),
+
+            el('small', role)
+
+        );
+
+        const status = el(
+
+            'span',
+
+            latest ? 'Call logged' : 'Configured',
+
+            'badge ' + (latest ? 'good' : '')
+
+        );
+
+        row.append(info, status);
+
+        $('models').append(row);
+
+    }
+
+    $('modelNote').textContent = mode === 'live'
+
+        ? 'Live AI mode. Call logs do not by themselves prove validation.'
+
+        : 'Demo mode uses simulated model responses.';
+
+}
+
+
+// ==========================================
+// DASHBOARD REFRESH
+// ==========================================
+
+async function refresh() {
+
+    try {
+
+        const state = await api('/api/state');
+
+        connected = true;
+
+        records = state.incidents || [];
+
+        currentMode = state.mode;
+
+        $('connection').textContent = 'Connected';
+
+        $('connection').className = 'badge good';
+
+        $('mode').textContent =
+            String(state.mode).toUpperCase();
+
+        $('mode').className =
+
+            'badge ' + (
+
+                state.mode === 'live'
+
+                    ? 'good'
+
+                    : 'warn'
+
+            );
+
+        $('scenario').disabled =
+            state.mode !== 'demo';
+
+        $('total').textContent = records.length;
+
+        $('pending').textContent = records.filter(
+
+            x => x.status === 'pending'
+
+        ).length;
+
+        $('approved').textContent = records.filter(
+
+            x => x.status === 'approved'
+
+        ).length;
+
+        const spent = Number(state.spent || 0);
+
+        const budget = Number(state.budget || 0);
+
+        $('cost').textContent =
+            '$' + spent.toFixed(5);
+
+        $('budget').textContent =
+            'Budget $' + budget.toFixed(2);
+
+        const percentage = budget > 0
+
+            ? spent / budget * 100
+
+            : 100;
+
+        $('budgetPercent').textContent =
+            percentage.toFixed(1) + '%';
+
+        $('budgetBar').style.width =
+
+            Math.max(
+                0,
+                Math.min(percentage, 100)
+            ) + '%';
+
+        $('budgetInfo').textContent =
+
+            `$${spent.toFixed(5)} estimated of ` +
+
+            `$${budget.toFixed(2)} internal budget.`;
+
+        renderIncidents();
+
+        renderModels(
+
+            state.audit || [],
+
+            state.mode
+
+        );
+
+        $('logs').replaceChildren();
+
+        for (const log of state.audit || []) {
+
+            const row = el('div', '', 'log');
+
+            row.append(
+
+                el('strong', log.stage),
+
+                el(
+                    'time',
+                    new Date(log.time).toLocaleTimeString()
+                ),
+
+                el('p', log.detail)
+
+            );
+
+            $('logs').append(row);
+
+        }
+
+        if (!(state.audit || []).length) {
+
+            $('logs').textContent =
+                'No audit events recorded.';
+
+        }
+
+        return true;
+
+    } catch (error) {
+
+        connected = false;
+
+        records = [];
+
+        locationRequest++;
+
+        selectedRecord = null;
+
+        confirmedLocations.clear();
+
+        $('locationPanel').textContent =
+            'Connect to verify locations.';
+
+        $('connection').textContent =
+            'Not connected';
+
+        $('connection').className =
+            'badge warn';
+
+        $('mode').textContent = 'OFFLINE';
+
+        $('mode').className = 'badge warn';
+
+        ['total', 'pending', 'approved', 'cost']
+
+            .forEach(id => {
+
+                $(id).textContent = '—';
+
+            });
+
+        $('logs').textContent =
+            'Connect to retrieve audit records.';
+
+        renderIncidents();
+
+        showError(error);
+
+        return false;
+
+    }
+
+}
+
+
+// ==========================================
+// ANALYZE NEW INCIDENT
+// ==========================================
+
+async function analyze() {
+
+    if (busy) return;
+
+    if (!connected) {
+
+        const ok = await refresh();
+
+        if (!ok) return;
+
+    }
+
+    const report = $('report').value.trim();
+
+    if (!report) {
+
+        showError(
+
+            new Error('Enter an incident report first.')
+
+        );
+
+        return;
+
+    }
+
+    busy = true;
+
+    $('run').disabled = true;
+
+    $('run').textContent = 'Analyzing incident...';
+
+    renderWorkflow(0, true);
+
+    try {
+
+        const result = await api(
+
+            '/api/analyze',
+
+            {
+
+                report: report,
+
+                scenario: currentMode === 'demo'
+
+                    ? $('scenario').value
+
+                    : 'normal'
+
+            }
+
+        );
+
+        showResult(result);
+
+        renderWorkflow(
+
+            result.status === 'pending' ? 6 : 0
+
+        );
+
+        await refresh();
+
+        if (result.status === 'pending') {
+
+            const record = records.find(
+
+                x => x.id === result.id
+
+            );
+
+            if (record) {
+
+                focusRecord(record);
+
+            }
+
+        }
+
+    } catch (error) {
+
+        showError(error);
+
+        renderWorkflow();
+
+    } finally {
+
+        busy = false;
+
+        $('run').disabled = false;
+
+        $('run').textContent = 'Analyze incident ↗';
+
+    }
+
+}
+
+
+// ==========================================
+// BUTTONS AND FILTERS
+// ==========================================
+
+$('connect').onclick = async () => {
+
+    locationRequest++;
+
+    selectedRecord = null;
+
+    confirmedLocations.clear();
+
+    $('locationPanel').textContent =
+        'Select an incident to search or verify its location.';
+
+    $('connect').disabled = true;
+
+    $('connect').textContent = 'Connecting...';
+
+    try {
+
+        await refresh();
+
+    } finally {
+
+        $('connect').disabled = false;
+
+        $('connect').textContent = 'Connect';
+
+    }
+
+};
+
+
+$('run').onclick = analyze;
+
+
+$('search').addEventListener(
+
+    'input',
+
+    renderIncidents
+
+);
+
+
+$('hazardFilter').onchange = renderIncidents;
+
+
+$('severityFilter').onchange = renderIncidents;
+
+
+$('resetMap').onclick = () => {
+
+    $('search').value = '';
+
+    $('hazardFilter').value = 'all';
+
+    $('severityFilter').value = 'all';
+
+    renderIncidents();
+
+    if (map) {
+
+        map.setView([22.5, 79.5], 5);
+
+    }
+
+};
+
+
+$('token').addEventListener('keydown', event => {
+
+    if (event.key === 'Enter') {
+
+        $('connect').click();
+
+    }
+
+});
+
+
+// ==========================================
+// FILE UPLOAD
+// ==========================================
+
+$('file').onchange = async () => {
+
+    const file = $('file').files[0];
+
+    if (!file) return;
+
+    if (file.size > 48000) {
+
+        showError(
+
+            new Error('File exceeds 48 KB.')
+
+        );
+
+        return;
+
+    }
+
+    try {
+
+        $('report').value = await file.text();
+
+    } catch (error) {
+
+        showError(error);
+
+    }
+
+};
+
+
+// ==========================================
+// INITIALIZE APPLICATION
+// ==========================================
+
+renderWorkflow();
+
+renderModels([], '');
+
+refresh();
+
+</script>
+
+</body>
+</html>
