@@ -198,7 +198,9 @@ def provider(name,s,scenario,attempt):
                             {'role': 'user', 'content': content}
                         ],
                         'temperature': 0,
-                        'max_tokens': 600
+                        'max_tokens': 2000,
+                        'response_format': {'type': 'json_object'},
+                        'provider': {'require_parameters': True}
                     },
                     timeout=30
                 )
