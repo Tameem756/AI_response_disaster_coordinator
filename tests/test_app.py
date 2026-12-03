@@ -21,4 +21,34 @@ class Evaluation(unittest.TestCase):
   x=self.run_case('Location: Hill Road; hazard: fire; affected: 120; severity: high');id=x['id'];self.assertEqual(self.c.post(f'/api/incidents/{id}/approve',json={'confirm':True},headers=self.h).status_code,403);self.assertEqual(self.run_case('Location: Hill Road; hazard: fire; affected: 120; severity: high')['status'],'duplicate');self.assertEqual(self.c.post(f'/api/incidents/{id}/approve',json={'confirm':True}).status_code,401)
  def test_11_success(self):
   x=self.run_case();self.assertEqual(x['status'],'pending');self.assertEqual(self.c.post(f'/api/incidents/{x["id"]}/approve',json={'confirm':True},headers=self.h).get_json()['status'],'approved');self.assertEqual(self.c.get('/api/state',headers=self.h).get_json()['incidents'][0]['status'],'approved')
+ def test_12_estimate_no_calls(self):
+  r=self.c.post('/api/estimate',json={'report':'Location: Hill Road; hazard: fire; affected: 12; severity: high'},headers=self.h).get_json()
+  self.assertEqual(r['planned_calls'],2)
+  self.assertEqual(self.c.get('/api/state',headers=self.h).get_json()['spent'],0)
+ def test_13_compare_four_no_write(self):
+  r=self.c.post('/api/compare',json={'report':'Location: Hill Road; hazard: fire; affected: 12; severity: high'},headers=self.h).get_json()
+  self.assertEqual(len(r['rows']),4)
+  self.assertTrue(all(x['status']=='validated' for x in r['rows']))
+  self.assertEqual(self.c.get('/api/state',headers=self.h).get_json()['incidents'],[])
+ def test_14_persist_coordinates(self):
+  x=self.run_case(); ident=x['id']
+  path=f'/api/incidents/{ident}/location'
+  data={'latitude':11.14,'longitude':78.38,'confirm':True,'method':'coordinates'}
+  self.assertEqual(self.c.post(path,json=data).status_code,401)
+  self.assertEqual(self.c.post(path,json={**data,'latitude':100},headers=self.h).status_code,400)
+  self.assertEqual(self.c.post(path,json=data,headers=self.h).get_json()['status'],'location_saved')
+  self.assertEqual(self.c.get('/api/state',headers=self.h).get_json()['incidents'][0]['data']['geo_location']['latitude'],11.14)
+ def test_15_all_provider_outage(self):
+  r=self.c.post('/api/analyze',json={'report':'Location: Hill Road; hazard: fire; affected: 12; severity: high','failure':{'provider':'all','type':'provider_outage'}},headers=self.h).get_json()
+  self.assertEqual(r['status'],'controlled_failure')
+  self.assertEqual(self.c.get('/api/state',headers=self.h).get_json()['incidents'],[])
+ def test_16_manual_model_and_trace(self):
+  r=self.c.post('/api/analyze',json={'report':'Location: Hill Road; hazard: fire; affected: 12; severity: high','model':'claude'},headers=self.h).get_json()
+  self.assertEqual(r['status'],'pending')
+  self.assertEqual(r['data']['models'][0],'claude')
+  self.assertTrue(any(e['stage']=='schema_validation' for e in r['trace']))
+ def test_17_budget_controls(self):
+  self.assertEqual(self.c.post('/api/budget',json={'budget':0}).status_code,401)
+  self.assertEqual(self.c.post('/api/budget',json={'budget':0},headers=self.h).status_code,200)
+  self.assertEqual(self.run_case()['status'],'controlled_failure')
 if __name__=='__main__':unittest.main(verbosity=2)

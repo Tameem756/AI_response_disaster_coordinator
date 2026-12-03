@@ -1,0 +1,475 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>SENTINEL | Disaster Intelligence</title>
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<link rel="stylesheet" href="static/style.css">
+</head>
+
+<body>
+
+<header>
+
+    <div class="brand">
+
+        <div class="logo">◎</div>
+
+        <div>
+            <div class="brand-name">SENTINEL</div>
+            <small>DISASTER INTELLIGENCE SYSTEM</small>
+        </div>
+
+    </div>
+
+    <div class="connection">
+
+        <span class="badge" id="mode">OFFLINE</span>
+
+        <input
+            id="token"
+            type="password"
+            value=""
+            placeholder="Operator token"
+            aria-label="Operator token"
+        >
+
+        <button id="connect">Connect</button>
+
+        <span class="badge" id="connection">
+            Not connected
+        </span>
+
+    </div>
+
+</header>
+
+<main>
+
+    <section class="heading">
+
+        <div>
+            <div class="eyebrow">
+                INTELLIGENCE / OPERATIONS
+            </div>
+
+            <h1>Disaster response overview</h1>
+
+            <small>
+                Monitor, analyze and coordinate incident reports.
+            </small>
+        </div>
+
+        <span class="badge warn">
+            Academic prototype · No real dispatch
+        </span>
+
+    </section>
+
+
+    <!-- STATISTICS -->
+
+    <section class="statistics">
+
+        <div class="card stat">
+            <small>RECORDED INCIDENTS</small>
+            <strong id="total">—</strong>
+            <small>Incident registry</small>
+        </div>
+
+        <div class="card stat">
+            <small>AWAITING REVIEW</small>
+            <strong id="pending" style="color:var(--orange)">—</strong>
+            <small>Human authorization</small>
+        </div>
+
+        <div class="card stat">
+            <small>APPROVED RECORDS</small>
+            <strong id="approved" style="color:var(--green)">—</strong>
+            <small>Internal coordination</small>
+        </div>
+
+        <div class="card stat">
+            <small>ESTIMATED AI SPEND</small>
+            <strong id="cost">—</strong>
+            <small id="budget">Budget unavailable</small>
+        </div>
+
+    </section>
+
+
+    <!-- INTERACTIVE MAP -->
+
+    <section class="dashboard" id="explore">
+
+        <div class="map-panel">
+
+            <div id="map"></div>
+
+            <div class="map-toolbar">
+
+                <input
+                    id="search"
+                    placeholder="Search recorded incidents"
+                    aria-label="Search recorded incidents"
+                >
+
+                <select id="hazardFilter" aria-label="Filter hazard">
+                    <option value="all">All hazards</option>
+                    <option value="fire">Fire</option>
+                    <option value="flood">Flood</option>
+                    <option value="storm">Storm</option>
+                    <option value="earthquake">Earthquake</option>
+                    <option value="other">Other</option>
+                </select>
+
+                <select id="severityFilter" aria-label="Filter severity">
+                    <option value="all">All severity</option>
+                    <option value="critical">Critical</option>
+                    <option value="high">High</option>
+                    <option value="moderate">Moderate</option>
+                    <option value="low">Low</option>
+                </select>
+
+                <button id="resetMap">Reset map</button>
+
+            </div>
+
+            <div class="map-caption" id="mapNote">
+                Geographic overview · Verify incident locations
+            </div>
+
+        </div>
+
+
+        <!-- INCIDENT CARDS -->
+
+        <aside class="sidebar" id="incidents">
+
+            <section class="card">
+
+                <div class="eyebrow">
+                    INCIDENT INTELLIGENCE
+                </div>
+
+                <h2>Reported incidents</h2>
+
+                <div id="incidentList" class="incident-list">
+                    Connect to view incidents.
+                </div>
+
+            </section>
+
+            <section class="card">
+
+                <h3>Location verification</h3>
+                <div id="locationPanel" aria-live="polite" class="notice">Select an incident to search or verify its location.</div>
+            </section>
+            <section class="card">
+                <h3>Response policy</h3>
+
+                <p class="notice">
+                    Critical incidents or incidents involving
+                    more than 100 affected people require
+                    escalation. Approval records internal
+                    decisions only.
+                </p>
+
+            </section>
+
+        </aside>
+
+    </section>
+
+
+    <!-- AI ANALYSIS -->
+
+    <section class="lower" id="analysis">
+
+        <div class="card">
+
+            <div class="eyebrow">
+                01 / INCIDENT REPORT
+            </div>
+
+            <h2>Report an incident</h2>
+
+            <textarea id="report"
+                placeholder="Describe the incident location, hazard, affected people and severity."
+            >Location: Chennai Marina Road; hazard: flood; affected: 25; severity: high</textarea>
+
+            <input
+                type="file"
+                id="file"
+                class="file"
+                accept=".txt,.md,.csv"
+                aria-label="Upload incident text"
+            >
+
+            <select id="scenario" aria-label="Evaluation scenario">
+
+                <option value="normal">
+                    Standard analysis
+                </option>
+
+                <option value="invalid">
+                    Test: malformed JSON
+                </option>
+
+                <option value="disagreement">
+                    Test: model disagreement
+                </option>
+
+                <option value="failure">
+                    Test: provider failure
+                </option>
+
+                <option value="budget">
+                    Test: budget constraint
+                </option>
+
+            </select>
+
+            <label for="modelChoice">Preferred extraction model</label>
+            <select id="modelChoice">
+              <option value="auto">Automatic routing</option><option value="groq">GPT-OSS 120B</option>
+              <option value="groq_lite">GPT-OSS 20B</option><option value="gemini">Gemini 3.1 Flash-Lite</option><option value="claude">OpenRouter Free</option>
+            </select>
+            <p id="charCount" class="notice"></p>
+            <button id="estimate" class="wide secondary">Check processing estimate</button>
+            <pre id="estimateOutput" class="notice"></pre>
+            <button id="run" class="wide">
+                Analyze incident ↗
+            </button>
+
+            <p class="notice">
+                AI extracts reported facts. It does not
+                independently confirm that a disaster occurred.
+                Evaluation simulations require demo mode.
+            </p>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="eyebrow">
+                02 / VERIFIED OUTPUT
+            </div>
+
+            <h2>Incident intelligence</h2>
+
+            <span id="resultStatus" class="badge">
+                READY
+            </span>
+
+            <p id="resultMessage" class="muted"
+               style="margin-top:14px"
+               role="status">
+
+                Ready for incident analysis.
+
+            </p>
+
+            <div id="facts" class="facts"></div>
+
+            <details>
+
+                <summary>
+                    View structured JSON response
+                </summary>
+
+                <pre id="output">No response yet.</pre>
+
+            </details>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="eyebrow">
+                03 / AI ORCHESTRATION
+            </div>
+
+            <h2>Processing workflow</h2>
+
+            <div id="steps"></div>
+
+            <p id="workflowNote" class="notice">
+                Workflow status appears after analysis.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- MODEL MONITORING -->
+
+    <section class="lower" id="analytics">
+
+        <div class="card">
+
+            <div class="eyebrow">MODEL GATEWAY</div>
+
+            <h2>AI model monitoring</h2>
+
+            <div id="models"></div>
+
+            <p id="modelNote" class="notice"></p>
+
+        </div>
+
+        <div class="card">
+
+            <div class="eyebrow">RESOURCE MANAGEMENT</div>
+
+            <h2>AI budget utilization</h2>
+
+            <strong id="budgetPercent"
+                style="font-size:32px">0%</strong>
+
+            <div class="progress">
+                <div id="budgetBar"></div>
+            </div>
+
+            <p id="budgetInfo" class="notice">
+                Connect to retrieve budget data.
+            </p>
+
+        </div>
+
+        <div class="card">
+
+            <div class="eyebrow">SECURITY</div>
+
+            <h2>Decision safeguards</h2>
+
+            <div class="step">
+                <span class="dot"></span>
+                Backend-controlled API credentials
+            </div>
+
+            <div class="step">
+                <span class="dot"></span>
+                Structured output validation
+            </div>
+
+            <div class="step">
+                <span class="dot"></span>
+                Cross-provider verification
+            </div>
+
+            <div class="step">
+                <span class="dot"></span>
+                Duplicate incident prevention
+            </div>
+
+            <div class="step">
+                <span class="dot"></span>
+                Human approval requirements
+            </div>
+
+        </div>
+
+    </section>
+
+
+<section class="card audit" id="engineering">
+<div class="eyebrow">AI ENGINEERING / EXECUTION EVIDENCE</div><h2>Request processing record</h2>
+<p class="notice">Actual backend events for the latest request. Expand a row to inspect prompts, validated JSON and decisions. Updates appear after completion, not streamed.</p>
+<div id="traceSummary" class="notice">No request yet.</div>
+<details><summary>Frontend JSON request</summary><pre id="requestView"></pre></details>
+<div id="traceRows"></div>
+</section>
+<section class="card audit" id="comparison">
+<div class="eyebrow">FOUR-MODEL BENCHMARK</div><h2>Model comparison</h2>
+<p class="notice">Same incident and prompt for every model. Live mode consumes AI budget. Demo results are simulated, not benchmarks. Comparison never saves incidents.</p>
+<textarea id="compareReport">Location: Namakkal; hazard: flood; affected: 45; severity: high</textarea>
+<button id="compareRun" class="wide">Compare all four models</button>
+<div id="compareOutput"></div></section>
+<section class="card audit" id="usage">
+<div class="eyebrow">ADMIN / RESOURCE CONTROLS</div><h2>AI usage and budget</h2>
+<p class="notice">Authenticated operator only. Costs are estimates. Demo and live spending are separated for new events. Historic totals may lack detailed usage.</p>
+<label for="budgetEdit">Project budget (USD)</label><input id="budgetEdit" type="number" min="0" max="100" step="0.01" value="0.15">
+<button id="saveBudget" class="wide">Save project budget</button>
+<button id="clearCache" class="wide secondary">Clear model cache</button>
+<button id="usageRefresh" class="wide secondary">Refresh model usage</button>
+<div id="usageOutput"></div></section>
+<section class="card audit" id="testlab">
+<div class="eyebrow">EVALUATION / SIMULATION</div><h2>Test Lab</h2>
+<p id="labMode" class="notice">Failure injection is available only in demo mode. To enable, set AI_MODE=demo in .env and restart. No real provider calls in demo mode.</p>
+<label for="failProvider">Provider to simulate failure</label><select id="failProvider"><option value="none">None</option><option value="groq">Groq (both models)</option><option value="google">Gemini</option><option value="openrouter">OpenRouter</option><option value="all">All providers</option></select>
+<label for="failType">Failure type</label><select id="failType"><option value="timeout">Timeout</option><option value="invalid_credentials">Invalid credentials</option><option value="rate_limit">Rate limit</option><option value="provider_outage">Provider outage</option></select>
+<p class="notice">Select a preset below to load input and scenario. Run through the incident form. A successful simulated incident is saved to the configured database; use a separate demo database.</p>
+<div id="presets" class="incident-actions"></div>
+</section>
+    <!-- AUDIT LOGS -->
+
+    <section class="card audit" id="audit">
+
+        <div class="eyebrow">
+            SYSTEM OBSERVABILITY
+        </div>
+
+        <h2>Decision audit trail</h2><input id="auditFilter" placeholder="Filter logs by stage, model or run ID">
+
+        <div id="logs">
+            No audit records loaded.
+        </div>
+
+    </section>
+
+    <footer>
+        SENTINEL — Academic disaster response prototype.
+        Not connected to emergency dispatch services.
+    </footer>
+
+</main>
+
+
+<!-- NAVIGATION -->
+
+<nav>
+
+    <a href="#explore">
+        <span>◎</span>
+        Explore
+    </a>
+
+    <a href="#incidents">
+        <span>▤</span>
+        Incidents
+    </a>
+
+    <a href="#analysis">
+        <span>✦</span>
+        Analyze
+    </a>
+
+    <a href="#analytics">
+        <span>▥</span>
+        Analytics
+    </a>
+
+    <a href="#engineering"><span>⌘</span>AI console</a><a href="#audit">
+        <span>≡</span>
+        Audit
+    </a>
+
+</nav>
+
+
+<script src="static/script.js"></script>
+
+</body>
+</html>

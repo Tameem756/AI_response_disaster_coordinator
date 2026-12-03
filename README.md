@@ -1,26 +1,33 @@
 # SENTINEL — AI Disaster Response Coordinator
-CA4 · CSB312 · Generative AI Foundations
+Academic prototype. No real emergency dispatch or independent disaster confirmation.
 
-## Start locally or in Nimbus VS Code
-1. Extract ZIP and open the DisasterResponse folder.
-2. `python -m venv .venv` then activate (`.venv\Scripts\activate` on Windows, `source .venv/bin/activate` on Linux).
-3. `pip install -r requirements.txt`
-4. `python app.py` — open port 8000 in Nimbus or http://localhost:8000 locally.
-5. Default demo token: `demo-operator`. Click Analyze incident, inspect result and audit, then Approve.
-6. `python -m unittest discover -s tests -v` runs isolated demo evaluations.
+## Safe migration (Windows PowerShell)
+1. Stop the old server. Extract this ZIP to a NEW folder. Do not delete the old project.
+2. Open the extracted SENTINEL_Upgrade directory in VS Code.
+3. Create a virtual environment (`python -m venv venv`), then `.\venv\Scripts\activate`.
+4. Install dependencies: `python -m pip install -r requirements.txt`.
+5. Copy `.env.example` to `.env` (`Copy-Item .env.example .env`). Start with demo mode and a separate `demo.db`.
+6. Run `python -m unittest discover -s tests -v`. These tests use temporary databases and demo mode.
+7. Run `python -m flask --app backend.app run --port 8001`. Open http://127.0.0.1:8001/ and enter `demo-operator`, then Connect.
+8. For live mode, stop the server. Copy your old `.env` (from old root or old backend folder) to the new project root, privately. Set `AI_MODE=live`, `DATABASE_PATH=disaster.db`, and a strong `OPERATOR_TOKEN`. Copy old `disaster.db` into new root while old server is stopped. Add `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` if you have access. Preserve other model settings. Restart. Check saved incidents and coordinates before deleting any old files.
+9. Use a new unique incident for live testing. Comparison spends budget. Missing credentials are reported, not replaced with fake results.
 
-## Live AI
-Copy `.env.example` to `.env`, set `AI_MODE=live`, set a strong `OPERATOR_TOKEN`, and supply keys for Groq, OpenAI and Gemini. Model IDs are configurable. Confirm current provider model availability, JSON support and prices before use. Demo mode does not call LLMs; it uses a labeled-field parser and simulated failures. Live mode requires actual credentials and successful provider tests. Never commit `.env`.
-
-## Nimbus deployment
-Upload project files into an approved Nimbus workspace, install dependencies, configure environment secrets and persistent DATABASE_PATH, then use `gunicorn --workers 1 --threads 4 --bind 0.0.0.0:8000 app:app` (or the platform-assigned port). Publish/forward the frontend port using your Nimbus deployment interface; verify the generated URL, login, live AI calls, database persistence and all evaluation cases. Exact Nimbus deployment controls depend on your account; deployment and title approval are not included. Single worker is required for in-process budget locking. Do not expose demo mode publicly. Use HTTPS and a strong token. This is an academic prototype, not an emergency dispatch service.
+## Nimbus
+Run from the extracted project root after installing requirements. Set secrets privately as environment variables or in an ignored .env file. Use `python -m flask --app backend.app run --host 0.0.0.0 --port 5000` for the academic workspace preview or `gunicorn --bind 0.0.0.0:5000 --workers 1 --threads 4 --timeout 300 backend.app:app` on Linux. Expose the configured port using Nimbus's own UI. Relative API and static paths are used for proxy hosting; open the preview with a trailing slash. Verify the public URL, credential access and persistent storage on Nimbus. No Nimbus deployment was performed by the package author.
+Keep one worker because in-process budget locking and cache do not coordinate across processes. SQLite must be on persistent writable storage. Do not use the demo token on a public deployment.
 
 ## Files
-- app.py: Flask API, providers, Pydantic schema, orchestration, SQLite, policy and audit
-- static/index.html: responsive dashboard, vanilla HTML/CSS/JS, illustrative SVG terrain
-- tests/test_app.py: automated simulated evaluation suite
-- docs/REPORT.md: report draft and architecture, viva and evaluation instructions
-- docs/test-results.txt: actual local test attempt (blocked by missing dependency)
+- backend/app.py: Flask API, gateway, validation, orchestration, SQLite, Geoapify, audit
+- frontend/index.html, style.css, script.js: green dashboard, map, AI engineering console
+- tests/test_app.py: evaluation and extra integration tests
+- docs/REPORT.md: implementation/evaluation notes
 
 ## Limitations
-The map is illustrative, not live GPS, satellite or drone data. No real dispatch or external emergency service integration. Demo tests do not verify real provider behavior. Cost figures are configurable code estimates, not billing guarantees; failed requests conservatively charge reservation estimates, and actual provider usage may differ. Long reports are split with overlap; boundary ambiguities can require clarification. Prompt-injection pattern checks and evidence matching are limited defenses, not complete security guarantees. Shared operator token and SQLite suit a small classroom deployment only. No screenshots, measured live model comparison or deployment URL are fabricated.
+- Four model adapters, not four verified live calls. Claude requires an Anthropic API key and possibly credits. Model availability and actual billing depend on your account; configured costs are estimates. The demo uses deterministic simulation rather than live AI.
+- Token estimation uses a common tokenizer (byte fallback), not exact tokenization for every provider. Long inputs are chunked with overlap.
+- Workflow logs are returned after completion, not streamed; sensitive report text appears in authorized audit details. Use fictional inputs for public academic demo.
+- Project-level budget and cache control are implemented. Separate user accounts, per-user budgets and resumable server-side clarification drafts are not implemented. Missing details can be corrected and resubmitted.
+- Manual confirmation does not prove that a disaster occurred or that coordinates are exact. No dispatch.
+- Existing incidents schema preserved; settings table added automatically. Older audit records may not include detailed metrics.
+- Public map tiles require internet. API keys are not shipped.
+- The package is reconstructed from earlier shared source, not a verified copy of the latest local project. UI is preserved from the recovered map-first design, but identical pixel layout is not guaranteed.
